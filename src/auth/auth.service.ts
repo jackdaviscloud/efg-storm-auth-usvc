@@ -7,11 +7,13 @@ import {
   buildAuthorizationUrl,
   calculatePKCECodeChallenge,
   ClientSecretBasic,
+  customFetch,
   discovery,
   randomNonce,
   randomPKCECodeVerifier,
   randomState,
   refreshTokenGrant,
+  type CustomFetch,
   type Configuration,
 } from "openid-client";
 import type { AuthSession, AuthUser, LoginTransaction } from "./auth.types";
@@ -23,12 +25,27 @@ export class AuthService {
 
   constructor(private readonly env: ConfigService) {
     const allowHttp = this.env.get("ALLOW_INSECURE_HTTP") === "true";
+    const internalIssuer = this.env.get<string>("OIDC_INTERNAL_ISSUER");
+    const internalFetch: CustomFetch | undefined = internalIssuer
+      ? async (input, init) => {
+          const externalUrl = new URL(input);
+          const internalUrl = new URL(
+            `${externalUrl.pathname}${externalUrl.search}`,
+            internalIssuer,
+          );
+          return fetch(internalUrl, init as RequestInit);
+        }
+      : undefined;
+    const discoveryOptions = {
+      ...(allowHttp ? { execute: [allowInsecureRequests] } : {}),
+      ...(internalFetch ? { [customFetch]: internalFetch } : {}),
+    };
     this.config = discovery(
       new URL(this.env.getOrThrow<string>("OIDC_ISSUER")),
       this.env.getOrThrow<string>("OIDC_CLIENT_ID"),
       this.env.getOrThrow<string>("OIDC_CLIENT_SECRET"),
       ClientSecretBasic(this.env.getOrThrow<string>("OIDC_CLIENT_SECRET")),
-      allowHttp ? { execute: [allowInsecureRequests] } : undefined,
+      discoveryOptions,
     );
   }
 
