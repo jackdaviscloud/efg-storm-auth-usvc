@@ -1,5 +1,6 @@
 import { Column, Entity, OneToOne, PrimaryColumn } from "typeorm";
 import { Client } from "./client.entity";
+import type { Client as ClientType } from "./client.entity";
 
 @Entity("client_brandings")
 export class ClientBranding {
@@ -46,5 +47,5 @@ export class ClientBranding {
   logo!: string;
 
   @OneToOne(() => Client, (client) => client.branding)
-  client!: Client;
+  client!: ClientType;
 }

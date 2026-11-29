@@ -6,6 +6,7 @@ import {
   PrimaryColumn,
 } from "typeorm";
 import { ClientBranding } from "./client-branding.entity";
+import type { ClientBranding as ClientBrandingType } from "./client-branding.entity";
 
 @Entity("clients")
 export class Client {
@@ -23,5 +24,5 @@ export class Client {
     eager: true,
   })
   @JoinColumn({ name: "branding_id" })
-  branding!: ClientBranding;
+  branding!: ClientBrandingType;
 }

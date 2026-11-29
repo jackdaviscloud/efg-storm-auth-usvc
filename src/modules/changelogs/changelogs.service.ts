@@ -9,7 +9,10 @@ import { randomUUID } from "node:crypto";
 import { Repository } from "typeorm";
 import { CreateChangelogDto } from "./dto/create-changelog.dto";
 import { UpdateChangelogDto } from "./dto/update-changelog.dto";
-import { Changelog, ChangelogNote } from "./changelog.entity";
+import {
+  Changelog,
+  ChangelogNote,
+} from "../../database/entities/changelog.entity";
 
 const SEEDED_CHANGELOGS: Array<{
   id: string;

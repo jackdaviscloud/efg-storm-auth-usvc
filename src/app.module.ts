@@ -1,27 +1,21 @@
 import { MiddlewareConsumer, Module, RequestMethod } from "@nestjs/common";
-import { ConfigModule, ConfigService } from "@nestjs/config";
-import { TypeOrmModule } from "@nestjs/typeorm";
+import { ConfigModule } from "@nestjs/config";
 import { AuthModule } from "./modules/auth/auth.module";
 import { ChangelogsModule } from "./modules/changelogs/changelogs.module";
 import { ClientsModule } from "./modules/clients/clients.module";
+import { EventsModule } from "./modules/events/events.module";
 import { SettingsModule } from "./modules/settings/settings.module";
 import { RequestLoggingMiddleware } from "./shared/middleware/request-logging.middleware";
+import { DatabaseModule } from "./database/database.module";
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: "mysql",
-        url: config.getOrThrow<string>("DATABASE_URL"),
-        autoLoadEntities: true,
-        synchronize: config.get("DB_SYNCHRONIZE", "true") === "true",
-      }),
-    }),
+    DatabaseModule,
     AuthModule,
     ChangelogsModule,
     ClientsModule,
+    EventsModule,
     SettingsModule,
   ],
 })

@@ -1,15 +1,13 @@
 import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
-import { TypeOrmModule } from "@nestjs/typeorm";
 import type { SignOptions } from "jsonwebtoken";
-import { User } from "../users/user.entity";
-import { RefreshToken } from "./refresh-token.entity";
+import { DatabaseModule } from "../../database/database.module";
 import { TokensService } from "./tokens.service";
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([RefreshToken, User]),
+    DatabaseModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {

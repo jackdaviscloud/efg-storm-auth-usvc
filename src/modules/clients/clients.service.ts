@@ -7,8 +7,8 @@ import {
 import { InjectRepository } from "@nestjs/typeorm";
 import { randomUUID } from "node:crypto";
 import { Repository } from "typeorm";
-import { ClientBranding } from "./client-branding.entity";
-import { Client } from "./client.entity";
+import { Client } from "../../database/entities/client.entity";
+import { ClientBranding } from "../../database/entities/client-branding.entity";
 import { CreateClientDto } from "./dto/create-client.dto";
 import { UpdateClientDto } from "./dto/update-client.dto";
 

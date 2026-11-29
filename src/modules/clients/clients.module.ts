@@ -1,12 +1,10 @@
 import { Module } from "@nestjs/common";
-import { TypeOrmModule } from "@nestjs/typeorm";
-import { ClientBranding } from "./client-branding.entity";
-import { Client } from "./client.entity";
+import { DatabaseModule } from "../../database/database.module";
 import { ClientsController } from "./clients.controller";
 import { ClientsService } from "./clients.service";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Client, ClientBranding])],
+  imports: [DatabaseModule],
   controllers: [ClientsController],
   providers: [ClientsService],
   exports: [ClientsService],

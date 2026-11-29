@@ -13,8 +13,8 @@ import type {
   JwtPayload,
   TokenResponse,
 } from "../auth/auth.types";
-import { User } from "../users/user.entity";
-import { RefreshToken } from "./refresh-token.entity";
+import { RefreshToken } from "../../database/entities/refresh-token.entity";
+import { User } from "../../database/entities/user.entity";
 
 @Injectable()
 export class TokensService {
