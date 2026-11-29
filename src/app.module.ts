@@ -2,6 +2,7 @@ import { MiddlewareConsumer, Module, RequestMethod } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { AuthModule } from "./modules/auth/auth.module";
+import { ChangelogsModule } from "./modules/changelogs/changelogs.module";
 import { SettingsModule } from "./modules/settings/settings.module";
 import { RequestLoggingMiddleware } from "./shared/middleware/request-logging.middleware";
 
@@ -18,6 +19,7 @@ import { RequestLoggingMiddleware } from "./shared/middleware/request-logging.mi
       }),
     }),
     AuthModule,
+    ChangelogsModule,
     SettingsModule,
   ],
 })
