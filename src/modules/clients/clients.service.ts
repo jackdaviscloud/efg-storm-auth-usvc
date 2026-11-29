@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { Repository } from "typeorm";
 import { Client } from "../../database/entities/client.entity";
 import { ClientBranding } from "../../database/entities/client-branding.entity";
+import type { Event } from "../../database/entities/event.entity";
 import { CreateClientDto } from "./dto/create-client.dto";
 import { UpdateClientDto } from "./dto/update-client.dto";
 
@@ -105,6 +106,23 @@ const SEEDED_CLIENTS = [
   branding: Omit<ClientBranding, "client">;
 }>;
 
+export interface ClientEventResponse {
+  id: string;
+  name: string;
+  start_date: Date;
+  end_date: Date;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface ClientDetailsResponse {
+  id: string;
+  name: string;
+  type: string;
+  branding: ClientBranding;
+  events: ClientEventResponse[];
+}
+
 @Injectable()
 export class ClientsService implements OnModuleInit {
   private readonly logger = new Logger(ClientsService.name);
@@ -127,7 +145,29 @@ export class ClientsService implements OnModuleInit {
     return this.clients.find({ order: { name: "ASC" } });
   }
 
-  async findOne(id: string): Promise<Client> {
+  async findOne(id: string): Promise<ClientDetailsResponse> {
+    const client = await this.clients.findOne({
+      where: { id },
+      relations: { events: true },
+    });
+    if (!client) throw new NotFoundException("Client not found");
+    return {
+      id: client.id,
+      name: client.name,
+      type: client.type,
+      branding: client.branding,
+      events: client.events.map((event: Event) => ({
+        id: event.id,
+        name: event.name,
+        start_date: event.startDate,
+        end_date: event.endDate,
+        created_at: event.createdAt,
+        updated_at: event.updatedAt,
+      })),
+    };
+  }
+
+  async findEntity(id: string): Promise<Client> {
     const client = await this.clients.findOne({ where: { id } });
     if (!client) throw new NotFoundException("Client not found");
     return client;
@@ -146,7 +186,6 @@ export class ClientsService implements OnModuleInit {
   }
 
   async remove(id: string): Promise<void> {
-    const client = await this.findOne(id);
-    await this.clients.remove(client);
+    await this.clients.remove(await this.findEntity(id));
   }
 }

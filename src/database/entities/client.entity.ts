@@ -2,11 +2,14 @@ import {
   Column,
   Entity,
   JoinColumn,
+  OneToMany,
   OneToOne,
   PrimaryColumn,
 } from "typeorm";
 import { ClientBranding } from "./client-branding.entity";
 import type { ClientBranding as ClientBrandingType } from "./client-branding.entity";
+import { Event } from "./event.entity";
+import type { Event as EventType } from "./event.entity";
 
 @Entity("clients")
 export class Client {
@@ -25,4 +28,7 @@ export class Client {
   })
   @JoinColumn({ name: "branding_id" })
   branding!: ClientBrandingType;
+
+  @OneToMany(() => Event, (event) => event.client)
+  events!: EventType[];
 }

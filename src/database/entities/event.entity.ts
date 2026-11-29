@@ -8,6 +8,7 @@ import {
   UpdateDateColumn,
 } from "typeorm";
 import { Client } from "./client.entity";
+import type { Client as ClientType } from "./client.entity";
 
 @Entity("events")
 export class Event {
@@ -25,7 +26,7 @@ export class Event {
 
   @ManyToOne(() => Client, { eager: true, nullable: false, onDelete: "RESTRICT" })
   @JoinColumn({ name: "client_id" })
-  client!: Client;
+  client!: ClientType;
 
   @CreateDateColumn({ name: "created_at" })
   createdAt!: Date;

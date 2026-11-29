@@ -76,7 +76,7 @@ export class EventsService implements OnModuleInit {
       const existing = await this.events.findOne({ where: { id: seed.id } });
       if (existing) continue;
 
-      const client = await this.clients.findOne(seed.client_id);
+      const client = await this.clients.findEntity(seed.client_id);
       await this.events.save(
         this.events.create({
           id: seed.id,
@@ -101,7 +101,7 @@ export class EventsService implements OnModuleInit {
   }
 
   async create(input: CreateEventDto): Promise<EventResponse> {
-    const client = await this.clients.findOne(input.client_id);
+    const client = await this.clients.findEntity(input.client_id);
     const event = await this.events.save(
       this.events.create({
         id: randomUUID(),
@@ -117,7 +117,7 @@ export class EventsService implements OnModuleInit {
   async update(id: string, input: UpdateEventDto): Promise<EventResponse> {
     const existing = await this.getEntity(id);
     const client = input.client_id
-      ? await this.clients.findOne(input.client_id)
+      ? await this.clients.findEntity(input.client_id)
       : existing.client;
     const event = await this.events.save(
       this.events.create({
