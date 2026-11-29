@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { Injectable, Logger, UnauthorizedException } from "@nestjs/common";
 import bcrypt from "bcryptjs";
 import { TokensService } from "../tokens/tokens.service";
 import { UsersService } from "../users/users.service";
@@ -10,6 +10,8 @@ import type {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly users: UsersService,
     private readonly tokens: TokensService,
@@ -18,9 +20,11 @@ export class AuthService {
   async login(email: string, password: string): Promise<LoginResponse> {
     const user = await this.users.findByEmail(email);
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+      this.logger.warn(`Failed login attempt for ${email}`);
       throw new UnauthorizedException("Incorrect email or password");
     }
 
+    this.logger.log(`Successful login for ${email}`);
     return this.tokens.issue(user);
   }
 

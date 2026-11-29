@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -17,6 +18,8 @@ import { RefreshToken } from "./refresh-token.entity";
 
 @Injectable()
 export class TokensService {
+  private readonly logger = new Logger(TokensService.name);
+
   private readonly accessTokenTtlSeconds: number;
   private readonly refreshTokenTtlMs: number;
 
@@ -33,6 +36,7 @@ export class TokensService {
   }
 
   async issue(user: User, familyId = randomUUID()): Promise<TokenResponse> {
+    this.logger.debug(`Issuing tokens for user ${user.id}`);
     const profile = this.toUser(user);
     const accessToken = await this.jwt.signAsync({
       sub: profile.id,
@@ -59,6 +63,7 @@ export class TokensService {
   }
 
   async refresh(rawToken: string): Promise<TokenResponse> {
+    this.logger.debug("Refreshing access token");
     const tokenHash = this.hash(rawToken);
     return this.dataSource.transaction(async (manager) => {
       const token = await manager
@@ -97,6 +102,7 @@ export class TokensService {
     if (token && !token.revokedAt) {
       token.revokedAt = new Date();
       await this.refreshTokens.save(token);
+      this.logger.log(`Revoked refresh token for user ${token.userId}`);
     }
   }
 

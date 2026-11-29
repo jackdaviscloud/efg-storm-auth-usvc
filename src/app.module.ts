@@ -1,7 +1,9 @@
-import { Module } from "@nestjs/common";
+import { MiddlewareConsumer, Module, RequestMethod } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { TypeOrmModule } from "@nestjs/typeorm";
-import { AuthModule } from "./auth/auth.module";
+import { AuthModule } from "./modules/auth/auth.module";
+import { SettingsModule } from "./modules/settings/settings.module";
+import { RequestLoggingMiddleware } from "./shared/middleware/request-logging.middleware";
 
 @Module({
   imports: [
@@ -16,6 +18,13 @@ import { AuthModule } from "./auth/auth.module";
       }),
     }),
     AuthModule,
+    SettingsModule,
   ],
 })
-export class AppModule {}
+export class AppModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(RequestLoggingMiddleware)
+      .forRoutes({ path: "{*path}", method: RequestMethod.ALL });
+  }
+}
