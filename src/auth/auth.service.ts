@@ -173,13 +173,28 @@ export class AuthService {
     const clientId = this.env.getOrThrow<string>("OIDC_CLIENT_ID");
     const clientSecret = this.env.getOrThrow<string>("OIDC_CLIENT_SECRET");
     const basicCredentials = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
-    const response = await fetch(introspectionEndpoint, {
+    const internalIssuer = this.env.get<string>("OIDC_INTERNAL_ISSUER");
+    const requestUrl = new URL(introspectionEndpoint);
+    const targetUrl = internalIssuer
+      ? new URL(
+          `${requestUrl.pathname}${requestUrl.search}`,
+          internalIssuer,
+        )
+      : requestUrl;
+    const headers = new Headers({
+      Authorization: `Basic ${basicCredentials}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+      Accept: "application/json",
+    });
+    if (internalIssuer) {
+      const externalIssuer = new URL(this.env.getOrThrow<string>("OIDC_ISSUER"));
+      headers.set("Host", externalIssuer.host);
+      headers.set("X-Forwarded-Host", externalIssuer.host);
+      headers.set("X-Forwarded-Proto", externalIssuer.protocol.slice(0, -1));
+    }
+    const response = await fetch(targetUrl, {
       method: "POST",
-      headers: {
-        Authorization: `Basic ${basicCredentials}`,
-        "Content-Type": "application/x-www-form-urlencoded",
-        Accept: "application/json",
-      },
+      headers,
       body: new URLSearchParams({ token: accessToken }),
     });
 
