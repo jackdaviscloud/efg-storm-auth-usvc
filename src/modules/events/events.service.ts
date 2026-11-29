@@ -10,8 +10,12 @@ import { Repository } from "typeorm";
 import { ClientsService } from "../clients/clients.service";
 import { Client } from "../../database/entities/client.entity";
 import { CreateEventDto } from "./dto/create-event.dto";
+import type { EventListQueryDto } from "./dto/event-list-query.dto";
 import { UpdateEventDto } from "./dto/update-event.dto";
 import { Event } from "../../database/entities/event.entity";
+import { paginateQuery } from "../../shared/pagination/paginate-query";
+import type { PaginatedResponse } from "../../shared/pagination/pagination.types";
+import { applyQueryFilters } from "../../shared/query/query-filters";
 
 const SEEDED_EVENTS = [
   {
@@ -91,9 +95,31 @@ export class EventsService implements OnModuleInit {
     this.logger.log(`Verified ${SEEDED_EVENTS.length} seeded events`);
   }
 
-  async findAll(): Promise<EventResponse[]> {
-    const events = await this.events.find({ order: { startDate: "ASC" } });
-    return events.map((event) => this.toResponse(event));
+  async findAll(
+    query: EventListQueryDto,
+  ): Promise<PaginatedResponse<EventResponse>> {
+    const builder = this.events
+      .createQueryBuilder("event")
+      .leftJoinAndSelect("event.client", "client");
+
+    applyQueryFilters(builder, {
+      search: query.search,
+      searchableFields: [{ name: "event.name", type: "like" }],
+      filters: [
+        { field: { name: "client.id", type: "equal" }, value: query.client_id },
+      ],
+    });
+
+    const result = await paginateQuery(builder, query, {
+      defaultOrderBy: "start_date",
+      orderColumns: {
+        name: "event.name",
+        start_date: "event.startDate",
+        end_date: "event.endDate",
+      },
+    });
+
+    return { ...result, data: result.data.map((event) => this.toResponse(event)) };
   }
 
   async findOne(id: string): Promise<EventResponse> {

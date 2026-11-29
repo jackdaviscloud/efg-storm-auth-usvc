@@ -13,6 +13,10 @@ import {
   Changelog,
   ChangelogNote,
 } from "../../database/entities/changelog.entity";
+import { paginateQuery } from "../../shared/pagination/paginate-query";
+import type { PaginatedResponse } from "../../shared/pagination/pagination.types";
+import { applyQueryFilters } from "../../shared/query/query-filters";
+import type { ChangelogListQueryDto } from "./dto/changelog-list-query.dto";
 
 const SEEDED_CHANGELOGS: Array<{
   id: string;
@@ -136,8 +140,30 @@ export class ChangelogsService implements OnModuleInit {
     this.logger.log(`Verified ${SEEDED_CHANGELOGS.length} seeded changelogs`);
   }
 
-  findAll(): Promise<Changelog[]> {
-    return this.changelogs.find({ order: { date: "DESC" } });
+  async findAll(
+    query: ChangelogListQueryDto,
+  ): Promise<PaginatedResponse<Changelog>> {
+    const builder = this.changelogs.createQueryBuilder("changelog");
+
+    applyQueryFilters(builder, {
+      search: query.search,
+      searchableFields: [{ name: "changelog.version", type: "like" }],
+      filters: [
+        {
+          field: { name: "changelog.status", type: "equal" },
+          value: query.status,
+        },
+      ],
+    });
+
+    return paginateQuery(builder, query, {
+      defaultOrderBy: "date",
+      orderColumns: {
+        date: "changelog.date",
+        version: "changelog.version",
+        status: "changelog.status",
+      },
+    });
   }
 
   async findOne(id: string): Promise<Changelog> {

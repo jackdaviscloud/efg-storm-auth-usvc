@@ -8,9 +8,11 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from "@nestjs/common";
 import { ClientsService } from "./clients.service";
 import { CreateClientDto } from "./dto/create-client.dto";
+import { ClientListQueryDto } from "./dto/client-list-query.dto";
 import { UpdateClientDto } from "./dto/update-client.dto";
 
 @Controller("clients")
@@ -18,8 +20,8 @@ export class ClientsController {
   constructor(private readonly clients: ClientsService) {}
 
   @Get()
-  findAll() {
-    return this.clients.findAll();
+  findAll(@Query() query: ClientListQueryDto) {
+    return this.clients.findAll(query);
   }
 
   @Get(":id")

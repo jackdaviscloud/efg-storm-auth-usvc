@@ -8,8 +8,10 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from "@nestjs/common";
 import { CreateEventDto } from "./dto/create-event.dto";
+import { EventListQueryDto } from "./dto/event-list-query.dto";
 import { UpdateEventDto } from "./dto/update-event.dto";
 import { EventsService } from "./events.service";
 
@@ -18,8 +20,8 @@ export class EventsController {
   constructor(private readonly events: EventsService) {}
 
   @Get()
-  findAll() {
-    return this.events.findAll();
+  findAll(@Query() query: EventListQueryDto) {
+    return this.events.findAll(query);
   }
 
   @Get(":id")

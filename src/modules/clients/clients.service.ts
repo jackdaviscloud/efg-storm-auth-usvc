@@ -10,7 +10,11 @@ import { Repository } from "typeorm";
 import { Client } from "../../database/entities/client.entity";
 import { ClientBranding } from "../../database/entities/client-branding.entity";
 import type { Event } from "../../database/entities/event.entity";
+import { paginateQuery } from "../../shared/pagination/paginate-query";
+import type { PaginatedResponse } from "../../shared/pagination/pagination.types";
+import { applyQueryFilters } from "../../shared/query/query-filters";
 import { CreateClientDto } from "./dto/create-client.dto";
+import type { ClientListQueryDto } from "./dto/client-list-query.dto";
 import { UpdateClientDto } from "./dto/update-client.dto";
 
 const SEEDED_CLIENTS = [
@@ -141,8 +145,31 @@ export class ClientsService implements OnModuleInit {
     this.logger.log(`Verified ${SEEDED_CLIENTS.length} seeded clients`);
   }
 
-  findAll(): Promise<Client[]> {
-    return this.clients.find({ order: { name: "ASC" } });
+  async findAll(
+    query: ClientListQueryDto,
+  ): Promise<PaginatedResponse<Client>> {
+    const builder = this.clients
+      .createQueryBuilder("client")
+      .leftJoinAndSelect("client.branding", "branding");
+
+    applyQueryFilters(builder, {
+      search: query.search,
+      searchableFields: [
+        { name: "client.name", type: "like" },
+        { name: "client.type", type: "like" },
+      ],
+      filters: [
+        { field: { name: "client.type", type: "equal" }, value: query.type },
+      ],
+    });
+
+    return paginateQuery(builder, query, {
+      defaultOrderBy: "name",
+      orderColumns: {
+        name: "client.name",
+        type: "client.type",
+      },
+    });
   }
 
   async findOne(id: string): Promise<ClientDetailsResponse> {

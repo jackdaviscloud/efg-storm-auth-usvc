@@ -8,8 +8,10 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from "@nestjs/common";
 import { ChangelogsService } from "./changelogs.service";
+import { ChangelogListQueryDto } from "./dto/changelog-list-query.dto";
 import { CreateChangelogDto } from "./dto/create-changelog.dto";
 import { UpdateChangelogDto } from "./dto/update-changelog.dto";
 
@@ -18,8 +20,8 @@ export class ChangelogsController {
   constructor(private readonly changelogs: ChangelogsService) {}
 
   @Get()
-  findAll() {
-    return this.changelogs.findAll();
+  findAll(@Query() query: ChangelogListQueryDto) {
+    return this.changelogs.findAll(query);
   }
 
   @Get(":id")
