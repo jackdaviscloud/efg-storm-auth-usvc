@@ -34,7 +34,15 @@ export class AuthService {
             `${externalUrl.pathname}${externalUrl.search}`,
             internalIssuer,
           );
-          const response = await fetch(internalUrl, init as RequestInit);
+          const externalOriginUrl = new URL(externalIssuer);
+          const requestHeaders = new Headers(init?.headers);
+          requestHeaders.set("Host", externalOriginUrl.host);
+          requestHeaders.set("X-Forwarded-Host", externalOriginUrl.host);
+          requestHeaders.set("X-Forwarded-Proto", externalOriginUrl.protocol.slice(0, -1));
+          const response = await fetch(internalUrl, {
+            ...(init as RequestInit),
+            headers: requestHeaders,
+          });
           if (!externalUrl.pathname.endsWith("/.well-known/openid-configuration")) {
             return response;
           }
@@ -59,12 +67,12 @@ export class AuthService {
 
           const rewrittenMetadata = rewriteUrls(metadata) as Record<string, unknown>;
           rewrittenMetadata.issuer = externalIssuer;
-          const headers = new Headers(response.headers);
-          headers.delete("content-length");
+          const responseHeaders = new Headers(response.headers);
+          responseHeaders.delete("content-length");
           return new Response(JSON.stringify(rewrittenMetadata), {
             status: response.status,
             statusText: response.statusText,
-            headers,
+            headers: responseHeaders,
           });
         }
       : undefined;
