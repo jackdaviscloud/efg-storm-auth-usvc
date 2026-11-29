@@ -26,6 +26,7 @@ export class AuthService {
   constructor(private readonly env: ConfigService) {
     const allowHttp = this.env.get("ALLOW_INSECURE_HTTP") === "true";
     const internalIssuer = this.env.get<string>("OIDC_INTERNAL_ISSUER");
+    const externalIssuer = this.env.getOrThrow<string>("OIDC_ISSUER");
     const internalFetch: CustomFetch | undefined = internalIssuer
       ? async (input, init) => {
           const externalUrl = new URL(input);
@@ -33,7 +34,38 @@ export class AuthService {
             `${externalUrl.pathname}${externalUrl.search}`,
             internalIssuer,
           );
-          return fetch(internalUrl, init as RequestInit);
+          const response = await fetch(internalUrl, init as RequestInit);
+          if (!externalUrl.pathname.endsWith("/.well-known/openid-configuration")) {
+            return response;
+          }
+
+          const metadata = (await response.clone().json()) as Record<string, unknown>;
+          const internalOrigin = new URL(internalIssuer).origin;
+          const externalOrigin = new URL(externalIssuer).origin;
+          const rewriteUrls = (value: unknown): unknown => {
+            if (typeof value === "string") {
+              return value.startsWith(internalOrigin)
+                ? `${externalOrigin}${value.slice(internalOrigin.length)}`
+                : value;
+            }
+            if (Array.isArray(value)) return value.map(rewriteUrls);
+            if (value && typeof value === "object") {
+              return Object.fromEntries(
+                Object.entries(value).map(([key, item]) => [key, rewriteUrls(item)]),
+              );
+            }
+            return value;
+          };
+
+          const rewrittenMetadata = rewriteUrls(metadata) as Record<string, unknown>;
+          rewrittenMetadata.issuer = externalIssuer;
+          const headers = new Headers(response.headers);
+          headers.delete("content-length");
+          return new Response(JSON.stringify(rewrittenMetadata), {
+            status: response.status,
+            statusText: response.statusText,
+            headers,
+          });
         }
       : undefined;
     const discoveryOptions = {
@@ -41,7 +73,7 @@ export class AuthService {
       ...(internalFetch ? { [customFetch]: internalFetch } : {}),
     };
     this.config = discovery(
-      new URL(this.env.getOrThrow<string>("OIDC_ISSUER")),
+      new URL(externalIssuer),
       this.env.getOrThrow<string>("OIDC_CLIENT_ID"),
       this.env.getOrThrow<string>("OIDC_CLIENT_SECRET"),
       ClientSecretBasic(this.env.getOrThrow<string>("OIDC_CLIENT_SECRET")),
